@@ -1,0 +1,6 @@
+.git/
+data/
+deploy/data/
+dist/
+tmp-data/
+tmp-agent/

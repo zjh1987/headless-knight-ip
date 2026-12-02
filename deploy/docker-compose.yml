@@ -1,0 +1,24 @@
+services:
+  server:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    container_name: headless-ip-server
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      LISTEN_ADDR: "${LISTEN_ADDR:-:8080}"
+      DATA_DIR: "/data"
+      ADMIN_PASSWORD: "${ADMIN_PASSWORD}"
+      AGENT_TOKEN: "${AGENT_TOKEN}"
+      WOL_BROADCAST: "${WOL_BROADCAST:-255.255.255.255}"
+    volumes:
+      - ./data:/data
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: headless-ip-tunnel
+    restart: unless-stopped
+    network_mode: host
+    command: tunnel --no-autoupdate run --token ${CLOUDFLARE_TUNNEL_TOKEN}
+    profiles: ["tunnel"]
