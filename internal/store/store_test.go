@@ -152,6 +152,37 @@ func TestDeleteHost(t *testing.T) {
 	}
 }
 
+func TestListHostsStableOrder(t *testing.T) {
+	st := testStore(t)
+	now := time.Date(2026, 12, 2, 10, 0, 0, 0, time.UTC)
+
+	zeta := sampleReport()
+	zeta.AgentID = "agent-zeta"
+	zeta.Hostname = "zeta"
+	alpha := sampleReport()
+	alpha.AgentID = "agent-alpha"
+	alpha.Hostname = "alpha"
+
+	// 按相反顺序上报且 last_seen 不同，列表顺序仍应按名称稳定排序。
+	if err := st.UpsertReport(zeta, now); err != nil {
+		t.Fatal(err)
+	}
+	if err := st.UpsertReport(alpha, now.Add(10*time.Second)); err != nil {
+		t.Fatal(err)
+	}
+
+	hosts, err := st.ListHosts(now.Add(10 * time.Second))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(hosts) != 2 {
+		t.Fatalf("got %d hosts, want 2", len(hosts))
+	}
+	if hosts[0].Hostname != "alpha" || hosts[1].Hostname != "zeta" {
+		t.Fatalf("unexpected order: %q, %q", hosts[0].Hostname, hosts[1].Hostname)
+	}
+}
+
 func TestSettings(t *testing.T) {
 	st := testStore(t)
 	if _, err := st.GetSetting("missing"); !errors.Is(err, ErrNotFound) {

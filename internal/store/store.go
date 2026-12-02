@@ -170,7 +170,8 @@ func (s *Store) ListHosts(now time.Time) ([]Host, error) {
 		`SELECT id, agent_id, hostname, COALESCE(display_name, ''), COALESCE(note, ''),
 		        COALESCE(group_name, ''), COALESCE(tags, ''), COALESCE(os, ''), COALESCE(arch, ''),
 		        COALESCE(agent_version, ''), COALESCE(uptime_seconds, 0), first_seen, last_seen
-		 FROM hosts ORDER BY last_seen DESC`,
+		 FROM hosts
+		 ORDER BY CASE WHEN COALESCE(display_name, '') = '' THEN hostname ELSE display_name END COLLATE NOCASE ASC, id ASC`,
 	)
 	if err != nil {
 		return nil, err

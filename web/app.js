@@ -278,10 +278,20 @@ function startUpdates() {
   state.pollTimer = setInterval(refresh, 10000);
   try {
     state.eventSource = new EventSource("/api/v1/events");
-    state.eventSource.addEventListener("hosts", () => refresh());
+    state.eventSource.addEventListener("hosts", () => scheduleRefresh());
   } catch (_) {
     state.eventSource = null;
   }
+}
+
+// 多台主机同时上报时合并刷新，避免列表高频重绘。
+let refreshTimer = null;
+function scheduleRefresh() {
+  if (refreshTimer) return;
+  refreshTimer = setTimeout(() => {
+    refreshTimer = null;
+    refresh();
+  }, 800);
 }
 
 function stopUpdates() {
