@@ -4,9 +4,11 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/cookiejar"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"testing"
 
@@ -32,7 +34,7 @@ func newTestServer(t *testing.T) *testServer {
 		t.Fatal(err)
 	}
 	auth := NewAuth([]byte("test-secret-key-material-123456"), hash)
-	srv := New(st, auth, "agent-token", "255.255.255.255")
+	srv := New(st, auth, "agent-token", "255.255.255.255", t.TempDir())
 	ts := httptest.NewServer(srv)
 	t.Cleanup(ts.Close)
 
@@ -251,4 +253,40 @@ func TestWOLSupportedFlag(t *testing.T) {
 
 func itoa(v int64) string {
 	return fmt.Sprintf("%d", v)
+}
+
+func TestDownloadsServed(t *testing.T) {
+	dataDir := t.TempDir()
+	downloads := filepath.Join(dataDir, "downloads")
+	if err := os.MkdirAll(downloads, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(downloads, "agent.bin"), []byte("agent-binary"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	st, err := store.Open(filepath.Join(t.TempDir(), "test.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	hash, err := HashPassword("pw")
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := New(st, NewAuth([]byte("test-secret-key-material-123456"), hash), "agent-token", "255.255.255.255", dataDir)
+	ts := httptest.NewServer(srv)
+	defer ts.Close()
+
+	resp, err := http.Get(ts.URL + "/downloads/agent.bin")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if resp.StatusCode != http.StatusOK || string(body) != "agent-binary" {
+		t.Fatalf("status = %d, body = %q", resp.StatusCode, string(body))
+	}
 }

@@ -73,7 +73,7 @@ func main() {
 		log.Fatalf("decode session secret: %v", err)
 	}
 
-	srv := server.New(st, server.NewAuth(secretBytes, []byte(passwordHash)), agentToken, wolBroadcast)
+	srv := server.New(st, server.NewAuth(secretBytes, []byte(passwordHash)), agentToken, wolBroadcast, dataDir)
 	httpServer := &http.Server{
 		Addr:              listenAddr,
 		Handler:           srv,

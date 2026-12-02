@@ -3,6 +3,7 @@ package server
 import (
 	"io/fs"
 	"net/http"
+	"path/filepath"
 	"time"
 
 	"github.com/zjh1987/headless-knight-ip/internal/store"
@@ -16,18 +17,20 @@ type Server struct {
 	Hub          *Hub
 	AgentToken   string
 	WolBroadcast string
+	DownloadDir  string
 	SendWOL      func(mac, broadcast string, port int) error
 	mux          *http.ServeMux
 }
 
 // New 构造 Server 并注册路由。
-func New(st *store.Store, auth *Auth, agentToken, wolBroadcast string) *Server {
+func New(st *store.Store, auth *Auth, agentToken, wolBroadcast, dataDir string) *Server {
 	s := &Server{
 		Store:        st,
 		Auth:         auth,
 		Hub:          NewHub(),
 		AgentToken:   agentToken,
 		WolBroadcast: wolBroadcast,
+		DownloadDir:  filepath.Join(dataDir, "downloads"),
 		SendWOL:      SendMagicPacket,
 	}
 	s.buildMux()
@@ -46,6 +49,8 @@ func (s *Server) buildMux() {
 	mux.Handle("DELETE /api/v1/hosts/{id}", s.Auth.Require(http.HandlerFunc(s.handleDeleteHost)))
 	mux.Handle("POST /api/v1/hosts/{id}/wol", s.Auth.Require(http.HandlerFunc(s.handleWOL)))
 	mux.Handle("GET /api/v1/events", s.Auth.Require(http.HandlerFunc(s.handleEvents)))
+
+	mux.Handle("GET /downloads/", http.StripPrefix("/downloads/", http.FileServer(http.Dir(s.DownloadDir))))
 
 	static, err := fs.Sub(web.Files, ".")
 	if err != nil {

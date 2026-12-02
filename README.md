@@ -54,7 +54,32 @@
 4. 手机访问 `https://你的域名`。
 5. 强烈建议在 Cloudflare 侧为该域名启用 Access 策略（邮箱验证码或 Google 登录），形成第二道防护。
 
-## 安装 agent
+## 一键安装 agent（推荐）
+
+服务端会从数据目录的 `downloads/` 子目录提供文件（HTTP 路径 `/downloads/<文件名>`）。把 `headless-ip-agent-*` 二进制与 `scripts/install.*` 放入该目录后，每台无头主机只需一条命令。
+
+### Windows（管理员 PowerShell）
+
+```powershell
+$s = "http://192.168.1.10:18082"
+$t = "<AGENT_TOKEN>"
+Invoke-WebRequest "$s/downloads/install.ps1" -OutFile "$env:TEMP\hk-install.ps1" -UseBasicParsing
+& "$env:TEMP\hk-install.ps1" -Server $s -Token $t
+```
+
+脚本会自动识别 amd64/arm64、下载对应 agent、注册开机启动计划任务并启动。
+
+### Linux（root）
+
+```bash
+curl -fsSL http://192.168.1.10:18082/downloads/install.sh | sudo sh -s -- http://192.168.1.10:18082 <AGENT_TOKEN>
+```
+
+脚本会自动识别 amd64/arm64、安装到 `/usr/local/bin`、注册 systemd 服务并启动。
+
+> 内网直接使用 NAS 地址；异地主机把地址换成 Cloudflare Tunnel 域名。下载地址与服务端不同时，可用环境变量 `HK_DOWNLOAD_BASE`（Linux）或参数 `-DownloadBase`（Windows）覆盖。
+
+## 安装 agent（离线）
 
 ### Windows
 
