@@ -10,7 +10,7 @@ import (
 
 	_ "modernc.org/sqlite"
 
-	"headlessknight/internal/shared"
+	"github.com/zjh1987/headless-knight-ip/internal/shared"
 )
 
 // OnlineTimeout 是判定主机离线的阈值：超过 3 个上报周期未收到心跳。

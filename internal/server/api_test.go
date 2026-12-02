@@ -10,8 +10,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"headlessknight/internal/shared"
-	"headlessknight/internal/store"
+	"github.com/zjh1987/headless-knight-ip/internal/shared"
+	"github.com/zjh1987/headless-knight-ip/internal/store"
 )
 
 type testServer struct {

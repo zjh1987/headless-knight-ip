@@ -1,4 +1,4 @@
-module headlessknight
+module github.com/zjh1987/headless-knight-ip
 
 go 1.27.4
 

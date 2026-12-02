@@ -9,8 +9,8 @@ import (
 	"path/filepath"
 	"time"
 
-	"headlessknight/internal/agent"
-	"headlessknight/internal/shared"
+	"github.com/zjh1987/headless-knight-ip/internal/agent"
+	"github.com/zjh1987/headless-knight-ip/internal/shared"
 )
 
 func env(key, fallback string) string {

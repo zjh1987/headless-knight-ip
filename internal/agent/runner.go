@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"headlessknight/internal/shared"
+	"github.com/zjh1987/headless-knight-ip/internal/shared"
 )
 
 const maxBackoff = 60 * time.Second

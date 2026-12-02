@@ -7,7 +7,7 @@ import (
 	"runtime"
 	"strings"
 
-	"headlessknight/internal/shared"
+	"github.com/zjh1987/headless-knight-ip/internal/shared"
 )
 
 // Version 由构建时 -ldflags 覆盖。

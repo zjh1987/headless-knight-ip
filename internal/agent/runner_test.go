@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"headlessknight/internal/shared"
+	"github.com/zjh1987/headless-knight-ip/internal/shared"
 )
 
 func TestNextBackoff(t *testing.T) {

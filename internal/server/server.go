@@ -5,8 +5,8 @@ import (
 	"net/http"
 	"time"
 
-	"headlessknight/internal/store"
-	"headlessknight/web"
+	"github.com/zjh1987/headless-knight-ip/internal/store"
+	"github.com/zjh1987/headless-knight-ip/web"
 )
 
 // Server 组装全部路由与依赖。

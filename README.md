@@ -90,3 +90,8 @@ GOOS=windows GOARCH=amd64 go build -o dist/headless-ip-agent.exe ./cmd/agent
 ## WoL 限制
 
 魔术包只能由与服务端同一广播域的设备发出。异地主机的唤醒按钮会置灰，这是网络层限制，不是配置问题。`WOL_BROADCAST` 建议设为实际网段广播地址（如 `192.168.1.255`）。
+
+## License
+
+[MIT](LICENSE)
+
