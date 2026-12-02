@@ -1,0 +1,12 @@
+[Unit]
+Description=Headless Knight IP Agent
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/local/bin/headless-ip-agent -server https://ip.example.com -token CHANGE_ME -data-dir /var/lib/headless-ip
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
