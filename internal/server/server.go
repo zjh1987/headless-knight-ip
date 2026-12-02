@@ -49,6 +49,7 @@ func (s *Server) buildMux() {
 	mux.Handle("DELETE /api/v1/hosts/{id}", s.Auth.Require(http.HandlerFunc(s.handleDeleteHost)))
 	mux.Handle("POST /api/v1/hosts/{id}/wol", s.Auth.Require(http.HandlerFunc(s.handleWOL)))
 	mux.Handle("GET /api/v1/events", s.Auth.Require(http.HandlerFunc(s.handleEvents)))
+	mux.Handle("POST /api/v1/auth/password", s.Auth.Require(http.HandlerFunc(s.handleChangePassword)))
 
 	mux.Handle("GET /downloads/", http.StripPrefix("/downloads/", http.FileServer(http.Dir(s.DownloadDir))))
 
@@ -56,7 +57,11 @@ func (s *Server) buildMux() {
 	if err != nil {
 		panic(err)
 	}
-	mux.Handle("GET /", http.FileServer(http.FS(static)))
+	staticHandler := http.FileServer(http.FS(static))
+	mux.Handle("GET /", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-cache")
+		staticHandler.ServeHTTP(w, r)
+	}))
 	s.mux = mux
 }
 

@@ -39,6 +39,15 @@ body {
 
 .topbar h1 { font-size: 1.15rem; margin: 0; }
 .summary { color: var(--muted); font-size: 0.85rem; }
+.top-actions { display: flex; align-items: center; gap: 10px; }
+
+.admin-btn {
+  padding: 6px 12px;
+  font-size: 0.85rem;
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
 
 .view { padding: 16px; max-width: 720px; margin: 0 auto; }
 

@@ -108,6 +108,11 @@ GOOS=linux GOARCH=arm64 go build -o dist/headless-ip-agent-linux-arm64 ./cmd/age
 GOOS=windows GOARCH=amd64 go build -o dist/headless-ip-agent.exe ./cmd/agent
 ```
 
+## 修改或重置管理密码
+
+- **修改**：登录后点击右上角「管理」，输入当前密码与至少 8 位的新密码即可。
+- **忘记密码**：在 NAS 的 `deploy/.env`（或部署目录的 `.env`）中把 `ADMIN_PASSWORD` 设为新密码，并添加 `RESET_ADMIN_PASSWORD=true`，然后 `docker compose up -d` 重启容器。重置完成后请删除 `RESET_ADMIN_PASSWORD` 或改为 `false`，否则每次重启都会把密码重置为环境变量中的值。
+
 ## 安全说明
 
 - 管理端使用单管理员密码 + HMAC 签名 Cookie（7 天有效），公网部署务必设置强密码

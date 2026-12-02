@@ -255,6 +255,66 @@ func itoa(v int64) string {
 	return fmt.Sprintf("%d", v)
 }
 
+func TestChangePasswordRequiresLogin(t *testing.T) {
+	ts := newTestServer(t)
+	body := bytes.NewReader([]byte(`{"current_password":"pw","new_password":"newpassword1"}`))
+	resp, err := http.Post(ts.host+"/api/v1/auth/password", "application/json", body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("status = %d, want 401", resp.StatusCode)
+	}
+}
+
+func TestChangePasswordFlow(t *testing.T) {
+	ts := newTestServer(t)
+
+	post := func(payload string) *http.Response {
+		req, _ := http.NewRequest("POST", ts.host+"/api/v1/auth/password", bytes.NewReader([]byte(payload)))
+		resp, err := ts.client.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return resp
+	}
+
+	resp := post(`{"current_password":"wrong","new_password":"newpassword1"}`)
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("wrong current password status = %d, want 401", resp.StatusCode)
+	}
+
+	resp = post(`{"current_password":"pw","new_password":"short"}`)
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusBadRequest {
+		t.Fatalf("short password status = %d, want 400", resp.StatusCode)
+	}
+
+	resp = post(`{"current_password":"pw","new_password":"newpassword1"}`)
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("change password status = %d, want 200", resp.StatusCode)
+	}
+
+	login := func(password string) int {
+		body, _ := json.Marshal(map[string]string{"password": password})
+		resp, err := http.Post(ts.host+"/api/v1/auth/login", "application/json", bytes.NewReader(body))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer resp.Body.Close()
+		return resp.StatusCode
+	}
+	if code := login("pw"); code != http.StatusUnauthorized {
+		t.Fatalf("old password login = %d, want 401", code)
+	}
+	if code := login("newpassword1"); code != http.StatusOK {
+		t.Fatalf("new password login = %d, want 200", code)
+	}
+}
+
 func TestDownloadsServed(t *testing.T) {
 	dataDir := t.TempDir()
 	downloads := filepath.Join(dataDir, "downloads")

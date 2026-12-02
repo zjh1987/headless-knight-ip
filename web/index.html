@@ -5,12 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#111827">
 <title>无头骑士 IP</title>
-<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/styles.css?v=2">
 </head>
 <body>
 <header class="topbar">
   <h1>无头骑士 IP</h1>
-  <div id="summary" class="summary"></div>
+  <div class="top-actions">
+    <div id="summary" class="summary"></div>
+    <button id="admin-btn" class="admin-btn" type="button">管理</button>
+  </div>
 </header>
 
 <main id="login-view" class="view">
@@ -55,7 +58,24 @@
   </div>
 </div>
 
+<div id="admin" class="modal" hidden>
+  <div class="modal-card">
+    <button id="admin-close" class="icon-btn" aria-label="关闭">×</button>
+    <h2>管理</h2>
+    <form id="password-form" class="edit-form">
+      <label>当前密码<input name="current_password" type="password" autocomplete="current-password" required></label>
+      <label>新密码（至少 8 位）<input name="new_password" type="password" autocomplete="new-password" minlength="8" required></label>
+      <label>确认新密码<input name="confirm_password" type="password" autocomplete="new-password" minlength="8" required></label>
+      <div class="actions">
+        <button type="submit">保存新密码</button>
+        <button type="button" id="logout-btn" class="danger">退出登录</button>
+      </div>
+      <p class="hint">忘记密码时：在 NAS 的 .env 中设置 RESET_ADMIN_PASSWORD=true（并按需修改 ADMIN_PASSWORD），重启容器即可重置；重置后请移除该变量。</p>
+    </form>
+  </div>
+</div>
+
 <div id="toast" class="toast" hidden></div>
-<script src="/app.js"></script>
+<script src="/app.js?v=2"></script>
 </body>
 </html>

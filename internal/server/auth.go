@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"golang.org/x/crypto/bcrypt"
@@ -17,6 +18,7 @@ const sessionTTL = 7 * 24 * time.Hour
 
 // Auth 负责管理员密码校验与无状态会话 Cookie。
 type Auth struct {
+	mu           sync.RWMutex
 	secret       []byte
 	passwordHash []byte
 }
@@ -33,7 +35,17 @@ func HashPassword(password string) ([]byte, error) {
 
 // VerifyPassword 校验管理密码。
 func (a *Auth) VerifyPassword(password string) bool {
-	return bcrypt.CompareHashAndPassword(a.passwordHash, []byte(password)) == nil
+	a.mu.RLock()
+	hash := a.passwordHash
+	a.mu.RUnlock()
+	return bcrypt.CompareHashAndPassword(hash, []byte(password)) == nil
+}
+
+// SetPasswordHash 更新内存中的密码哈希（修改密码后立即生效）。
+func (a *Auth) SetPasswordHash(hash []byte) {
+	a.mu.Lock()
+	a.passwordHash = hash
+	a.mu.Unlock()
 }
 
 // NewCookie 生成签名会话 Cookie。

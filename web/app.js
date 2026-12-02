@@ -338,3 +338,52 @@ refresh().then(() => {
 }).catch(() => {
   showLogin();
 });
+
+$("#admin-btn").addEventListener("click", () => {
+  $("#admin").hidden = false;
+});
+
+$("#admin-close").addEventListener("click", () => {
+  $("#admin").hidden = true;
+});
+
+$("#admin").addEventListener("click", (event) => {
+  if (event.target === $("#admin")) {
+    $("#admin").hidden = true;
+  }
+});
+
+$("#password-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const form = $("#password-form");
+  if (form.new_password.value !== form.confirm_password.value) {
+    toast("两次输入的新密码不一致");
+    return;
+  }
+  try {
+    await api(
+      "/api/v1/auth/password",
+      {
+        method: "POST",
+        body: JSON.stringify({
+          current_password: form.current_password.value,
+          new_password: form.new_password.value,
+        }),
+      },
+      false
+    );
+    form.reset();
+    $("#admin").hidden = true;
+    toast("密码已更新");
+  } catch (err) {
+    toast(err.message === "current password is incorrect" ? "当前密码错误" : `修改失败：${err.message}`);
+  }
+});
+
+$("#logout-btn").addEventListener("click", async () => {
+  try {
+    await api("/api/v1/auth/logout", { method: "POST" });
+  } catch (_) {}
+  $("#admin").hidden = true;
+  showLogin();
+});

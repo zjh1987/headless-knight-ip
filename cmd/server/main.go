@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/zjh1987/headless-knight-ip/internal/server"
@@ -41,7 +42,8 @@ func main() {
 	defer st.Close()
 
 	passwordHash, err := st.GetSetting("admin_password_hash")
-	if errors.Is(err, store.ErrNotFound) {
+	resetPassword := os.Getenv("RESET_ADMIN_PASSWORD") == "1" || strings.EqualFold(os.Getenv("RESET_ADMIN_PASSWORD"), "true")
+	if resetPassword || errors.Is(err, store.ErrNotFound) {
 		hashed, hashErr := server.HashPassword(adminPassword)
 		if hashErr != nil {
 			log.Fatalf("hash password: %v", hashErr)
@@ -50,7 +52,11 @@ func main() {
 		if setErr := st.SetSetting("admin_password_hash", passwordHash); setErr != nil {
 			log.Fatalf("save password: %v", setErr)
 		}
-		log.Print("admin password initialized from ADMIN_PASSWORD")
+		if resetPassword {
+			log.Print("admin password reset from ADMIN_PASSWORD")
+		} else {
+			log.Print("admin password initialized from ADMIN_PASSWORD")
+		}
 	} else if err != nil {
 		log.Fatalf("read password setting: %v", err)
 	}
