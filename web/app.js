@@ -92,7 +92,10 @@ async function refresh() {
       if (current) fillDetail(current, false);
     }
   } catch (err) {
-    if (err.message !== "未登录") console.error(err);
+    if (err.message === "未登录") {
+      throw err;
+    }
+    console.error(err);
   } finally {
     state.loading = false;
   }
@@ -274,8 +277,10 @@ async function deleteHost() {
 
 function startUpdates() {
   stopUpdates();
-  refresh();
-  state.pollTimer = setInterval(refresh, 10000);
+  refresh().catch(() => {});
+  state.pollTimer = setInterval(() => {
+    refresh().catch(() => {});
+  }, 10000);
   try {
     state.eventSource = new EventSource("/api/v1/events");
     state.eventSource.addEventListener("hosts", () => scheduleRefresh());
@@ -290,7 +295,7 @@ function scheduleRefresh() {
   if (refreshTimer) return;
   refreshTimer = setTimeout(() => {
     refreshTimer = null;
-    refresh();
+    refresh().catch(() => {});
   }, 800);
 }
 
@@ -341,8 +346,6 @@ $("#wol-btn").addEventListener("click", wakeHost);
 $("#delete-btn").addEventListener("click", deleteHost);
 
 refresh().then(() => {
-  // refresh 遇到 401 已切回登录页，此处不能再覆盖登录界面。
-  if (!$("#login-view").hidden) return;
   showList();
   startUpdates();
 }).catch(() => {
