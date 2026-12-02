@@ -1,0 +1,104 @@
+package agent
+
+import (
+	"context"
+	"encoding/json"
+	"io"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"headlessknight/internal/shared"
+)
+
+func TestNextBackoff(t *testing.T) {
+	base := 10 * time.Second
+	cases := []struct{ in, want time.Duration }{
+		{10 * time.Second, 20 * time.Second},
+		{20 * time.Second, 40 * time.Second},
+		{40 * time.Second, 60 * time.Second},
+		{60 * time.Second, 60 * time.Second},
+	}
+	for _, c := range cases {
+		if got := nextBackoff(c.in, base); got != c.want {
+			t.Fatalf("nextBackoff(%v) = %v, want %v", c.in, got, c.want)
+		}
+	}
+}
+
+func TestReportOnceSendsAuthAndPayload(t *testing.T) {
+	var gotAuth string
+	var gotReport shared.Report
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotAuth = r.Header.Get("Authorization")
+		body, _ := io.ReadAll(r.Body)
+		_ = json.Unmarshal(body, &gotReport)
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer ts.Close()
+
+	r := &Runner{
+		ServerURL: ts.URL,
+		Token:     "tok",
+		AgentID:   "agent-x",
+		Client:    ts.Client(),
+		Build: func() shared.Report {
+			return shared.Report{Hostname: "h1", OS: "linux", Arch: "amd64"}
+		},
+	}
+	if err := r.reportOnce(context.Background()); err != nil {
+		t.Fatalf("reportOnce: %v", err)
+	}
+	if gotAuth != "Bearer tok" {
+		t.Fatalf("Authorization = %q", gotAuth)
+	}
+	if gotReport.AgentID != "agent-x" || gotReport.Hostname != "h1" {
+		t.Fatalf("unexpected report: %+v", gotReport)
+	}
+}
+
+func TestReportOnceFailsOnNon200(t *testing.T) {
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusInternalServerError)
+	}))
+	defer ts.Close()
+	r := &Runner{ServerURL: ts.URL, Token: "tok", AgentID: "a", Client: ts.Client(), Build: func() shared.Report { return shared.Report{Hostname: "h"} }}
+	if err := r.reportOnce(context.Background()); err == nil {
+		t.Fatal("expected error for 500 response")
+	}
+}
+
+func TestRunRetriesAfterFailure(t *testing.T) {
+	var calls int32
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if atomic.AddInt32(&calls, 1) == 1 {
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer ts.Close()
+
+	r := &Runner{
+		ServerURL: ts.URL,
+		Token:     "tok",
+		AgentID:   "a",
+		Interval:  20 * time.Millisecond,
+		Client:    ts.Client(),
+		Log:       discardLogger(),
+		Build:     func() shared.Report { return shared.Report{Hostname: "h"} },
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 300*time.Millisecond)
+	defer cancel()
+	r.Run(ctx)
+	if atomic.LoadInt32(&calls) < 2 {
+		t.Fatalf("calls = %d, want at least 2", calls)
+	}
+}
+
+func discardLogger() *slog.Logger {
+	return slog.New(slog.NewTextHandler(io.Discard, nil))
+}
