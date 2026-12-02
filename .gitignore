@@ -3,3 +3,4 @@ data/
 tmp-data/
 tmp-agent/
 deploy/data/
+deploy/.env

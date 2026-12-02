@@ -17,8 +17,14 @@ $arguments = "-server `"$Server`" -token `"$Token`" -interval $Interval -data-di
 $action = New-ScheduledTaskAction -Execute $exe -Argument $arguments
 $trigger = New-ScheduledTaskTrigger -AtStartup
 $principal = New-ScheduledTaskPrincipal -UserId "SYSTEM" -LogonType ServiceAccount -RunLevel Highest
+$settings = New-ScheduledTaskSettingsSet `
+    -ExecutionTimeLimit (New-TimeSpan -Seconds 0) `
+    -DisallowStartIfOnBatteries:$false `
+    -StopIfGoingOnBatteries:$false `
+    -RestartCount 3 `
+    -RestartInterval (New-TimeSpan -Minutes 1)
 
-Register-ScheduledTask -TaskName "HeadlessKnightIPAgent" -Action $action -Trigger $trigger -Principal $principal -Force | Out-Null
+Register-ScheduledTask -TaskName "HeadlessKnightIPAgent" -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Force | Out-Null
 Start-ScheduledTask -TaskName "HeadlessKnightIPAgent"
 
 Write-Host "已安装并启动计划任务 HeadlessKnightIPAgent"

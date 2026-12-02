@@ -5,6 +5,7 @@ import (
 	"net"
 	"os"
 	"runtime"
+	"strings"
 
 	"headlessknight/internal/shared"
 )
@@ -64,16 +65,34 @@ func buildFromSnapshots(snaps []ifaceSnapshot) []shared.Interface {
 			IPv6: ipv6,
 		})
 	}
-	for i := range out {
-		if len(out[i].IPv4) > 0 {
-			out[i].IsPrimary = true
-			return out
+	// 主网卡选择：优先物理网卡 IPv4，其次虚拟网卡 IPv4，最后任意有地址的网卡。
+	for _, virtual := range []bool{false, true} {
+		for i := range out {
+			if isVirtualInterface(out[i].Name) != virtual {
+				continue
+			}
+			if len(out[i].IPv4) > 0 {
+				out[i].IsPrimary = true
+				return out
+			}
 		}
 	}
 	if len(out) > 0 {
 		out[0].IsPrimary = true
 	}
 	return out
+}
+
+// isVirtualInterface 判断网卡名是否属于常见虚拟/隧道网卡。
+func isVirtualInterface(name string) bool {
+	lower := strings.ToLower(name)
+	prefixes := []string{"docker", "veth", "br-", "virbr", "vmnet", "vboxnet", "vethernet", "hyper-v", "tailscale", "zt", "wg", "tun", "tap"}
+	for _, p := range prefixes {
+		if strings.HasPrefix(lower, p) {
+			return true
+		}
+	}
+	return false
 }
 
 // snapshotInterfaces 读取本机网卡信息。

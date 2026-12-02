@@ -20,11 +20,24 @@ func TestBuildFromSnapshotsFiltersUnusable(t *testing.T) {
 	if got[0].Name != "docker0" || got[1].Name != "eth0" {
 		t.Fatalf("unexpected interfaces: %+v", got)
 	}
-	if !got[0].IsPrimary {
-		t.Fatal("first interface with IPv4 should be primary")
+	if got[0].IsPrimary {
+		t.Fatal("virtual docker0 should not be primary when a physical interface has IPv4")
+	}
+	if !got[1].IsPrimary {
+		t.Fatal("physical eth0 with IPv4 should be primary")
 	}
 	if len(got[1].IPv4) != 1 || got[1].IPv4[0] != "192.168.1.23" {
 		t.Fatalf("link-local should be filtered, got %v", got[1].IPv4)
+	}
+}
+
+func TestBuildFromSnapshotsVirtualOnlyFallback(t *testing.T) {
+	snaps := []ifaceSnapshot{
+		{Name: "docker0", Up: true, Addrs: []net.IP{net.ParseIP("172.17.0.1")}, MAC: "02:42:ac:11:00:02"},
+	}
+	got := buildFromSnapshots(snaps)
+	if len(got) != 1 || !got[0].IsPrimary {
+		t.Fatalf("virtual-only host should still fallback to primary: %+v", got)
 	}
 }
 

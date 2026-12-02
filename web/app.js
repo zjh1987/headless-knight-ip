@@ -10,12 +10,12 @@ const state = {
 
 const $ = (selector) => document.querySelector(selector);
 
-async function api(path, options = {}) {
+async function api(path, options = {}, authRedirect = true) {
   const res = await fetch(path, {
     headers: { "Content-Type": "application/json" },
     ...options,
   });
-  if (res.status === 401) {
+  if (res.status === 401 && authRedirect) {
     showLogin();
     throw new Error("未登录");
   }
@@ -89,7 +89,7 @@ async function refresh() {
     render();
     if (state.selectedId !== null) {
       const current = state.hosts.find((h) => h.id === state.selectedId);
-      if (current) fillDetail(current);
+      if (current) fillDetail(current, false);
     }
   } catch (err) {
     if (err.message !== "未登录") console.error(err);
@@ -178,11 +178,11 @@ function openDetail(id) {
   state.selectedId = id;
   const host = state.hosts.find((h) => h.id === id);
   if (!host) return;
-  fillDetail(host);
+  fillDetail(host, true);
   $("#detail").hidden = false;
 }
 
-function fillDetail(host) {
+function fillDetail(host, syncForm = false) {
   $("#detail-title").textContent = host.display_name || host.hostname;
   const metaParts = [
     host.online ? "在线" : `离线 · 最后在线 ${relativeTime(host.last_seen)}`,
@@ -209,11 +209,13 @@ function fillDetail(host) {
     tbody.appendChild(tr);
   }
 
-  const form = $("#edit-form");
-  form.display_name.value = host.display_name || "";
-  form.note.value = host.note || "";
-  form.group_name.value = host.group_name || "";
-  form.tags.value = (host.tags || []).join(", ");
+  if (syncForm) {
+    const form = $("#edit-form");
+    form.display_name.value = host.display_name || "";
+    form.note.value = host.note || "";
+    form.group_name.value = host.group_name || "";
+    form.tags.value = (host.tags || []).join(", ");
+  }
 
   const wolBtn = $("#wol-btn");
   const hint = $("#wol-hint");
@@ -297,7 +299,7 @@ $("#login-form").addEventListener("submit", async (event) => {
     await api("/api/v1/auth/login", {
       method: "POST",
       body: JSON.stringify({ password: $("#password").value }),
-    });
+    }, false);
     $("#password").value = "";
     showList();
     startUpdates();

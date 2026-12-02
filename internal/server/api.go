@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"strconv"
 	"strings"
@@ -64,7 +65,9 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnauthorized, "invalid password")
 		return
 	}
-	http.SetCookie(w, s.Auth.NewCookie(s.now()))
+	cookie := s.Auth.NewCookie(s.now())
+	cookie.Secure = r.TLS != nil || strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https")
+	http.SetCookie(w, cookie)
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }
 
@@ -146,7 +149,10 @@ func (s *Server) handleWOL(w http.ResponseWriter, r *http.Request) {
 		Broadcast string `json:"broadcast"`
 		Port      int    `json:"port"`
 	}
-	_ = json.NewDecoder(io.LimitReader(r.Body, 4096)).Decode(&req)
+	if err := json.NewDecoder(io.LimitReader(r.Body, 4096)).Decode(&req); err != nil && !errors.Is(err, io.EOF) {
+		writeError(w, http.StatusBadRequest, "invalid json")
+		return
+	}
 	if req.Broadcast == "" {
 		req.Broadcast = s.WolBroadcast
 	}
@@ -155,6 +161,10 @@ func (s *Server) handleWOL(w http.ResponseWriter, r *http.Request) {
 	}
 	if req.Port < 1 || req.Port > 65535 {
 		writeError(w, http.StatusBadRequest, "invalid port")
+		return
+	}
+	if ip := net.ParseIP(req.Broadcast); ip == nil || ip.To4() == nil {
+		writeError(w, http.StatusBadRequest, "invalid broadcast address")
 		return
 	}
 	mac := ""

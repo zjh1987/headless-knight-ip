@@ -274,7 +274,16 @@ func (s *Store) UpdateHost(id int64, p Patch) (Host, error) {
 
 // DeleteHost 删除主机及其网卡记录。
 func (s *Store) DeleteHost(id int64) error {
-	res, err := s.db.Exec(`DELETE FROM hosts WHERE id = ?`, id)
+	tx, err := s.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	if _, err := tx.Exec(`DELETE FROM interfaces WHERE host_id = ?`, id); err != nil {
+		return err
+	}
+	res, err := tx.Exec(`DELETE FROM hosts WHERE id = ?`, id)
 	if err != nil {
 		return err
 	}
@@ -285,7 +294,7 @@ func (s *Store) DeleteHost(id int64) error {
 	if n == 0 {
 		return ErrNotFound
 	}
-	return nil
+	return tx.Commit()
 }
 
 // GetSetting 读取设置项，不存在时返回 ErrNotFound。
