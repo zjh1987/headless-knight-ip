@@ -45,6 +45,7 @@ func (s *Server) buildMux() {
 	mux.HandleFunc("GET /api/v1/health", s.handleHealth)
 
 	mux.Handle("GET /api/v1/hosts", s.Auth.Require(http.HandlerFunc(s.handleListHosts)))
+	mux.Handle("GET /api/v1/agent/install", s.Auth.Require(http.HandlerFunc(s.handleAgentInstall)))
 	mux.Handle("PATCH /api/v1/hosts/{id}", s.Auth.Require(http.HandlerFunc(s.handlePatchHost)))
 	mux.Handle("DELETE /api/v1/hosts/{id}", s.Auth.Require(http.HandlerFunc(s.handleDeleteHost)))
 	mux.Handle("POST /api/v1/hosts/{id}/wol", s.Auth.Require(http.HandlerFunc(s.handleWOL)))

@@ -387,3 +387,51 @@ $("#logout-btn").addEventListener("click", async () => {
   $("#admin").hidden = true;
   showLogin();
 });
+
+let installInfo = null;
+
+async function openInstall() {
+  try {
+    if (!installInfo) {
+      installInfo = await api("/api/v1/agent/install");
+    }
+    const token = installInfo.agent_token || "";
+    const origin = window.location.origin;
+    $("#cmd-win").textContent =
+      `& ([scriptblock]::Create((irm -UseBasicParsing ${origin}/downloads/install.ps1))) -Server "${origin}" -Token "${token}"`;
+    $("#cmd-linux").textContent =
+      `curl -fsSL ${origin}/downloads/install.sh | sudo sh -s -- "${origin}" ${token}`;
+    $("#agent-token").textContent = token;
+    $("#maint-win").textContent =
+      'Get-Content "$env:ProgramData\\headless-ip\\agent.log" -Tail 20\nUnregister-ScheduledTask -TaskName HeadlessKnightIPAgent -Confirm:$false';
+    $("#maint-linux").textContent =
+      "journalctl -u headless-ip-agent -f\nsystemctl disable --now headless-ip-agent\nrm -f /etc/systemd/system/headless-ip-agent.service /usr/local/bin/headless-ip-agent";
+    $("#install").hidden = false;
+  } catch (err) {
+    toast(`获取安装信息失败：${err.message}`);
+  }
+}
+
+$("#add-host-btn").addEventListener("click", openInstall);
+
+$("#install-close").addEventListener("click", () => {
+  $("#install").hidden = true;
+});
+
+$("#install").addEventListener("click", (event) => {
+  if (event.target === $("#install")) {
+    $("#install").hidden = true;
+    return;
+  }
+  const btn = event.target.closest("[data-copy]");
+  if (!btn) return;
+  const targets = {
+    win: "#cmd-win",
+    linux: "#cmd-linux",
+    token: "#agent-token",
+    "maint-win": "#maint-win",
+    "maint-linux": "#maint-linux",
+  };
+  const el = $(targets[btn.dataset.copy]);
+  if (el) copyText(el.textContent);
+});

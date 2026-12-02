@@ -255,6 +255,37 @@ func itoa(v int64) string {
 	return fmt.Sprintf("%d", v)
 }
 
+func TestAgentInstallInfoRequiresLogin(t *testing.T) {
+	ts := newTestServer(t)
+	resp, err := http.Get(ts.host + "/api/v1/agent/install")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("status = %d, want 401", resp.StatusCode)
+	}
+}
+
+func TestAgentInstallInfo(t *testing.T) {
+	ts := newTestServer(t)
+	resp, err := ts.client.Get(ts.host + "/api/v1/agent/install")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("status = %d, want 200", resp.StatusCode)
+	}
+	var info map[string]string
+	if err := json.NewDecoder(resp.Body).Decode(&info); err != nil {
+		t.Fatal(err)
+	}
+	if info["agent_token"] != "agent-token" {
+		t.Fatalf("agent_token = %q", info["agent_token"])
+	}
+}
+
 func TestChangePasswordRequiresLogin(t *testing.T) {
 	ts := newTestServer(t)
 	body := bytes.NewReader([]byte(`{"current_password":"pw","new_password":"newpassword1"}`))
