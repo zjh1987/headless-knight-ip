@@ -10,6 +10,7 @@ services:
       LISTEN_ADDR: "${LISTEN_ADDR:-:8080}"
       DATA_DIR: "/data"
       ADMIN_PASSWORD: "${ADMIN_PASSWORD}"
+      RESET_ADMIN_PASSWORD: "${RESET_ADMIN_PASSWORD:-false}"
       AGENT_TOKEN: "${AGENT_TOKEN}"
       WOL_BROADCAST: "${WOL_BROADCAST:-255.255.255.255}"
     volumes:
