@@ -216,7 +216,7 @@ POST /api/v1/hosts/{id}/wol
 ### 9.2 agent
 
 - 发布产物：`agent-windows-amd64.exe`、`agent-linux-amd64`、`agent-linux-arm64`（覆盖树莓派）
-- Windows：提供 `install-service.bat`（`sc create` 注册为自动启动服务）与卸载脚本
+- Windows：提供 `install-windows.ps1`（用 `schtasks` 注册开机启动计划任务，SYSTEM 账户运行）与卸载脚本
 - Linux：提供 `headless-ip-agent.service` systemd 模板，README 说明安装步骤
 - 配置示例：`agent.exe -server https://ip.example.com -token <AGENT_TOKEN>`，或对应环境变量 `SERVER_URL`、`AGENT_TOKEN`
 
