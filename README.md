@@ -6,7 +6,7 @@
 
 - **server**：Go 单二进制 + SQLite + 内嵌 Web UI，部署在 NAS 的 Docker 中
 - **agent**：Go 单二进制，运行在每台主机上，每 10 秒出站上报网卡信息
-- 在线判定：超过 30 秒未上报即显示离线（记录保留）
+- 在线判定：超过 90 秒未上报即显示离线（记录保留）
 - 外网访问：Cloudflare Tunnel 暴露 server；建议叠加 Cloudflare Access
 
 ## 快速开始（本地）

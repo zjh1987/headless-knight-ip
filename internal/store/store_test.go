@@ -86,13 +86,13 @@ func TestOnlineBoundary(t *testing.T) {
 	if err := st.UpsertReport(sampleReport(), now); err != nil {
 		t.Fatal(err)
 	}
-	hosts, _ := st.ListHosts(now.Add(30 * time.Second))
+	hosts, _ := st.ListHosts(now.Add(90 * time.Second))
 	if !hosts[0].Online {
-		t.Fatal("host should be online at exactly 30s")
+		t.Fatal("host should be online at exactly 90s")
 	}
-	hosts, _ = st.ListHosts(now.Add(31 * time.Second))
+	hosts, _ = st.ListHosts(now.Add(91 * time.Second))
 	if hosts[0].Online {
-		t.Fatal("host should be offline at 31s")
+		t.Fatal("host should be offline at 91s")
 	}
 }
 

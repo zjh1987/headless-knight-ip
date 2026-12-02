@@ -13,8 +13,8 @@ import (
 	"github.com/zjh1987/headless-knight-ip/internal/shared"
 )
 
-// OnlineTimeout 是判定主机离线的阈值：超过 3 个上报周期未收到心跳。
-const OnlineTimeout = 30 * time.Second
+// OnlineTimeout 是判定主机离线的阈值：容忍网络抖动与上报重试，超过 90 秒未收到心跳才判离线。
+const OnlineTimeout = 90 * time.Second
 
 // ErrNotFound 表示记录不存在。
 var ErrNotFound = errors.New("not found")
