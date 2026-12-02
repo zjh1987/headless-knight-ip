@@ -61,23 +61,25 @@
 ### Windows（管理员 PowerShell）
 
 ```powershell
-$s = "http://192.168.1.10:18082"
+$s = "http://192.168.1.10:18082,https://ip.example.com"
 $t = "<AGENT_TOKEN>"
-Invoke-WebRequest "$s/downloads/install.ps1" -OutFile "$env:TEMP\hk-install.ps1" -UseBasicParsing
-& "$env:TEMP\hk-install.ps1" -Server $s -Token $t
+$env:HK_SERVER = $s
+$env:HK_TOKEN = $t
+irm -UseBasicParsing https://ip.example.com/downloads/install.ps1 | iex
 ```
 
-脚本会自动识别 amd64/arm64、下载对应 agent、注册开机启动计划任务并启动。
+`-Server` 支持逗号分隔的多个地址：agent 按顺序尝试，内网可达时优先走内网，失败自动切到公网域名；下载 agent 时也会依次尝试这些地址。
 
 ### Linux（root）
 
 ```bash
-curl -fsSL http://192.168.1.10:18082/downloads/install.sh | sudo sh -s -- http://192.168.1.10:18082 <AGENT_TOKEN>
+curl -fsSL https://ip.example.com/downloads/install.sh | sudo sh -s -- "http://192.168.1.10:18082,https://ip.example.com" <AGENT_TOKEN>
 ```
 
 脚本会自动识别 amd64/arm64、安装到 `/usr/local/bin`、注册 systemd 服务并启动。
 
-> 内网直接使用 NAS 地址；异地主机把地址换成 Cloudflare Tunnel 域名。下载地址与服务端不同时，可用环境变量 `HK_DOWNLOAD_BASE`（Linux）或参数 `-DownloadBase`（Windows）覆盖。
+> 公网地址需要先在 Cloudflare Zero Trust 中为 Tunnel 添加 Public Hostname，指向 `http://localhost:18082`。
+> 只在内网使用时可以只填内网地址。下载地址与服务端不同时，可用环境变量 `HK_DOWNLOAD_BASE`（Linux）或参数 `-DownloadBase`（Windows）覆盖。
 
 ## 安装 agent（离线）
 

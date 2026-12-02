@@ -16,15 +16,17 @@ import (
 
 const maxBackoff = 60 * time.Second
 
-// Runner 定时采集并上报，失败时指数退避。
+// Runner 定时采集并上报，失败时指数退避；支持多个上报地址按优先级故障转移。
 type Runner struct {
-	ServerURL string
-	Token     string
-	AgentID   string
-	Interval  time.Duration
-	Client    *http.Client
-	Log       *slog.Logger
-	Build     func() shared.Report
+	ServerURLs []string
+	Token      string
+	AgentID    string
+	Interval   time.Duration
+	Client     *http.Client
+	Log        *slog.Logger
+	Build      func() shared.Report
+
+	preferred int // 上次成功的地址索引，仅由 Run 的单 goroutine 访问
 }
 
 // Run 阻塞运行上报循环，直到 ctx 取消。
@@ -50,13 +52,31 @@ func (r *Runner) Run(ctx context.Context) {
 }
 
 func (r *Runner) reportOnce(ctx context.Context) error {
+	if len(r.ServerURLs) == 0 {
+		return fmt.Errorf("no server url configured")
+	}
 	report := r.Build()
 	report.AgentID = r.AgentID
 	body, err := json.Marshal(report)
 	if err != nil {
 		return err
 	}
-	url := strings.TrimRight(r.ServerURL, "/") + "/api/v1/report"
+	var lastErr error
+	for i := 0; i < len(r.ServerURLs); i++ {
+		idx := (r.preferred + i) % len(r.ServerURLs)
+		base := r.ServerURLs[idx]
+		if err := r.post(ctx, base, body); err != nil {
+			lastErr = fmt.Errorf("%s: %w", base, err)
+			continue
+		}
+		r.preferred = idx
+		return nil
+	}
+	return lastErr
+}
+
+func (r *Runner) post(ctx context.Context, base string, body []byte) error {
+	url := strings.TrimRight(base, "/") + "/api/v1/report"
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(body))
 	if err != nil {
 		return err

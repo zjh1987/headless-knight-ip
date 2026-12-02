@@ -2,8 +2,8 @@
 set -eu
 
 if [ $# -lt 2 ]; then
-    echo "用法: $0 <服务端地址> <AGENT_TOKEN> [上报间隔]" >&2
-    echo "示例: sudo $0 http://192.168.1.10:18082 your-token 10s" >&2
+    echo "用法: $0 <服务端地址[,备用地址...]> <AGENT_TOKEN> [上报间隔]" >&2
+    echo "示例: sudo $0 http://192.168.1.10:18082,https://ip.example.com your-token 10s" >&2
     exit 1
 fi
 
@@ -12,15 +12,9 @@ if [ "$(id -u)" -ne 0 ]; then
     exit 1
 fi
 
-SERVER="${1%/}"
+SERVER_LIST="$1"
 TOKEN="$2"
 INTERVAL="${3:-10s}"
-
-if [ -n "${HK_DOWNLOAD_BASE:-}" ]; then
-    DOWNLOAD_BASE="${HK_DOWNLOAD_BASE%/}"
-else
-    DOWNLOAD_BASE="$SERVER/downloads"
-fi
 
 case "$(uname -m)" in
     x86_64|amd64) ARCH=amd64 ;;
@@ -28,17 +22,42 @@ case "$(uname -m)" in
     *) echo "不支持的架构: $(uname -m)" >&2; exit 1 ;;
 esac
 
-URL="$DOWNLOAD_BASE/headless-ip-agent-linux-$ARCH"
 TMP_FILE="$(mktemp)"
 trap 'rm -f "$TMP_FILE"' EXIT
 
-echo "下载 agent: $URL"
-if command -v curl >/dev/null 2>&1; then
-    curl -fsSL "$URL" -o "$TMP_FILE"
-elif command -v wget >/dev/null 2>&1; then
-    wget -qO "$TMP_FILE" "$URL"
+if [ -n "${HK_DOWNLOAD_BASE:-}" ]; then
+    BASES="${HK_DOWNLOAD_BASE%/}"
 else
-    echo "需要 curl 或 wget" >&2
+    BASES="$SERVER_LIST"
+fi
+
+DOWNLOADED=0
+OLD_IFS="$IFS"
+IFS=','
+for BASE in $BASES; do
+    BASE="${BASE%/}"
+    [ -n "$BASE" ] || continue
+    URL="$BASE/downloads/headless-ip-agent-linux-$ARCH"
+    echo "尝试下载: $URL"
+    if command -v curl >/dev/null 2>&1; then
+        if curl -fsSL "$URL" -o "$TMP_FILE"; then
+            DOWNLOADED=1
+            break
+        fi
+    elif command -v wget >/dev/null 2>&1; then
+        if wget -qO "$TMP_FILE" "$URL"; then
+            DOWNLOADED=1
+            break
+        fi
+    else
+        echo "需要 curl 或 wget" >&2
+        exit 1
+    fi
+done
+IFS="$OLD_IFS"
+
+if [ "$DOWNLOADED" -ne 1 ]; then
+    echo "所有下载地址均失败: $BASES" >&2
     exit 1
 fi
 
@@ -52,7 +71,7 @@ After=network-online.target
 Wants=network-online.target
 
 [Service]
-ExecStart=/usr/local/bin/headless-ip-agent -server ${SERVER} -token ${TOKEN} -interval ${INTERVAL} -data-dir /var/lib/headless-ip
+ExecStart=/usr/local/bin/headless-ip-agent -server ${SERVER_LIST} -token ${TOKEN} -interval ${INTERVAL} -data-dir /var/lib/headless-ip
 Restart=always
 RestartSec=10
 

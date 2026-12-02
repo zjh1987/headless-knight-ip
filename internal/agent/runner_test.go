@@ -41,7 +41,7 @@ func TestReportOnceSendsAuthAndPayload(t *testing.T) {
 	defer ts.Close()
 
 	r := &Runner{
-		ServerURL: ts.URL,
+		ServerURLs: []string{ts.URL},
 		Token:     "tok",
 		AgentID:   "agent-x",
 		Client:    ts.Client(),
@@ -65,7 +65,7 @@ func TestReportOnceFailsOnNon200(t *testing.T) {
 		w.WriteHeader(http.StatusInternalServerError)
 	}))
 	defer ts.Close()
-	r := &Runner{ServerURL: ts.URL, Token: "tok", AgentID: "a", Client: ts.Client(), Build: func() shared.Report { return shared.Report{Hostname: "h"} }}
+	r := &Runner{ServerURLs: []string{ts.URL}, Token: "tok", AgentID: "a", Client: ts.Client(), Build: func() shared.Report { return shared.Report{Hostname: "h"} }}
 	if err := r.reportOnce(context.Background()); err == nil {
 		t.Fatal("expected error for 500 response")
 	}
@@ -83,7 +83,7 @@ func TestRunRetriesAfterFailure(t *testing.T) {
 	defer ts.Close()
 
 	r := &Runner{
-		ServerURL: ts.URL,
+		ServerURLs: []string{ts.URL},
 		Token:     "tok",
 		AgentID:   "a",
 		Interval:  20 * time.Millisecond,
@@ -96,6 +96,35 @@ func TestRunRetriesAfterFailure(t *testing.T) {
 	r.Run(ctx)
 	if atomic.LoadInt32(&calls) < 2 {
 		t.Fatalf("calls = %d, want at least 2", calls)
+	}
+}
+
+func TestReportOnceFallsBackToSecondServer(t *testing.T) {
+	bad := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusInternalServerError)
+	}))
+	defer bad.Close()
+	good := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer good.Close()
+
+	r := &Runner{
+		ServerURLs: []string{bad.URL, good.URL},
+		Token:      "tok",
+		AgentID:    "a",
+		Client:     &http.Client{Timeout: 5 * time.Second},
+		Build:      func() shared.Report { return shared.Report{Hostname: "h"} },
+	}
+	if err := r.reportOnce(context.Background()); err != nil {
+		t.Fatalf("reportOnce: %v", err)
+	}
+	if r.preferred != 1 {
+		t.Fatalf("preferred = %d, want 1", r.preferred)
+	}
+	// 下一次应优先使用上次成功的地址
+	if err := r.reportOnce(context.Background()); err != nil {
+		t.Fatalf("second reportOnce: %v", err)
 	}
 }
 
