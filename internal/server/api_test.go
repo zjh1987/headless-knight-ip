@@ -34,7 +34,7 @@ func newTestServer(t *testing.T) *testServer {
 		t.Fatal(err)
 	}
 	auth := NewAuth([]byte("test-secret-key-material-123456"), hash)
-	srv := New(st, auth, "agent-token", "255.255.255.255", t.TempDir())
+	srv := New(st, auth, "agent-token", "255.255.255.255", t.TempDir(), "", "")
 	ts := httptest.NewServer(srv)
 	t.Cleanup(ts.Close)
 
@@ -277,12 +277,53 @@ func TestAgentInstallInfo(t *testing.T) {
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("status = %d, want 200", resp.StatusCode)
 	}
-	var info map[string]string
+	var info struct {
+		AgentToken string   `json:"agent_token"`
+		ServerURLs []string `json:"server_urls"`
+	}
 	if err := json.NewDecoder(resp.Body).Decode(&info); err != nil {
 		t.Fatal(err)
 	}
-	if info["agent_token"] != "agent-token" {
-		t.Fatalf("agent_token = %q", info["agent_token"])
+	if info.AgentToken != "agent-token" {
+		t.Fatalf("agent_token = %q", info.AgentToken)
+	}
+	if len(info.ServerURLs) == 0 {
+		t.Fatal("server_urls should not be empty")
+	}
+}
+
+func TestAgentInstallInfoServerURLs(t *testing.T) {
+	st, err := store.Open(filepath.Join(t.TempDir(), "test.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	hash, err := HashPassword("pw")
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := New(st, NewAuth([]byte("test-secret-key-material-123456"), hash), "agent-token", "255.255.255.255", t.TempDir(), "http://192.168.1.10:18082/", "https://ip.example.com")
+
+	req := httptest.NewRequest("GET", "/api/v1/agent/install", nil)
+	rec := httptest.NewRecorder()
+	srv.handleAgentInstall(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", rec.Code)
+	}
+	var info struct {
+		ServerURLs []string `json:"server_urls"`
+	}
+	if err := json.NewDecoder(rec.Body).Decode(&info); err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"http://192.168.1.10:18082", "https://ip.example.com", "http://example.com"}
+	if len(info.ServerURLs) != len(want) {
+		t.Fatalf("server_urls = %v, want %v", info.ServerURLs, want)
+	}
+	for i := range want {
+		if info.ServerURLs[i] != want[i] {
+			t.Fatalf("server_urls = %v, want %v", info.ServerURLs, want)
+		}
 	}
 }
 
@@ -364,7 +405,7 @@ func TestDownloadsServed(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	srv := New(st, NewAuth([]byte("test-secret-key-material-123456"), hash), "agent-token", "255.255.255.255", dataDir)
+	srv := New(st, NewAuth([]byte("test-secret-key-material-123456"), hash), "agent-token", "255.255.255.255", dataDir, "", "")
 	ts := httptest.NewServer(srv)
 	defer ts.Close()
 

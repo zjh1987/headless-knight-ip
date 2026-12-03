@@ -13,6 +13,8 @@ services:
       RESET_ADMIN_PASSWORD: "${RESET_ADMIN_PASSWORD:-false}"
       AGENT_TOKEN: "${AGENT_TOKEN}"
       WOL_BROADCAST: "${WOL_BROADCAST:-255.255.255.255}"
+      LAN_URL: "${LAN_URL:-}"
+      PUBLIC_URL: "${PUBLIC_URL:-}"
     volumes:
       - ./data:/data
 

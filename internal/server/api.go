@@ -107,7 +107,31 @@ func (s *Server) handleChangePassword(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleAgentInstall(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusOK, map[string]string{"agent_token": s.AgentToken})
+	urls := make([]string, 0, 3)
+	add := func(u string) {
+		u = strings.TrimRight(strings.TrimSpace(u), "/")
+		if u == "" {
+			return
+		}
+		for _, existing := range urls {
+			if existing == u {
+				return
+			}
+		}
+		urls = append(urls, u)
+	}
+	add(s.LANURL)
+	add(s.PublicURL)
+	scheme := "http"
+	if r.TLS != nil || strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https") {
+		scheme = "https"
+	}
+	add(scheme + "://" + r.Host)
+
+	writeJSON(w, http.StatusOK, map[string]any{
+		"agent_token": s.AgentToken,
+		"server_urls": urls,
+	})
 }
 
 func (s *Server) handleListHosts(w http.ResponseWriter, r *http.Request) {

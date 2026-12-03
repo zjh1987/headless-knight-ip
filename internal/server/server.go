@@ -18,12 +18,14 @@ type Server struct {
 	AgentToken   string
 	WolBroadcast string
 	DownloadDir  string
+	LANURL       string
+	PublicURL    string
 	SendWOL      func(mac, broadcast string, port int) error
 	mux          *http.ServeMux
 }
 
 // New 构造 Server 并注册路由。
-func New(st *store.Store, auth *Auth, agentToken, wolBroadcast, dataDir string) *Server {
+func New(st *store.Store, auth *Auth, agentToken, wolBroadcast, dataDir, lanURL, publicURL string) *Server {
 	s := &Server{
 		Store:        st,
 		Auth:         auth,
@@ -31,6 +33,8 @@ func New(st *store.Store, auth *Auth, agentToken, wolBroadcast, dataDir string) 
 		AgentToken:   agentToken,
 		WolBroadcast: wolBroadcast,
 		DownloadDir:  filepath.Join(dataDir, "downloads"),
+		LANURL:       lanURL,
+		PublicURL:    publicURL,
 		SendWOL:      SendMagicPacket,
 	}
 	s.buildMux()

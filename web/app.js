@@ -410,10 +410,12 @@ async function openInstall() {
     }
     const token = installInfo.agent_token || "";
     const origin = window.location.origin;
+    const servers = (installInfo.server_urls || []).filter(Boolean);
+    const serverArg = servers.length ? servers.join(",") : origin;
     $("#cmd-win").textContent =
-      `& ([scriptblock]::Create((irm -UseBasicParsing ${origin}/downloads/install.ps1))) -Server "${origin}" -Token "${token}"`;
+      `& ([scriptblock]::Create((irm -UseBasicParsing ${origin}/downloads/install.ps1))) -Server "${serverArg}" -Token "${token}"`;
     $("#cmd-linux").textContent =
-      `curl -fsSL ${origin}/downloads/install.sh | sudo sh -s -- "${origin}" ${token}`;
+      `curl -fsSL ${origin}/downloads/install.sh | sudo sh -s -- "${serverArg}" ${token}`;
     $("#agent-token").textContent = token;
     $("#maint-win").textContent =
       'Get-Content "$env:ProgramData\\headless-ip\\agent.log" -Tail 20\nUnregister-ScheduledTask -TaskName HeadlessKnightIPAgent -Confirm:$false';
