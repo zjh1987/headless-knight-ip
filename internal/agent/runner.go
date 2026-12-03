@@ -15,6 +15,7 @@ import (
 )
 
 const maxBackoff = 60 * time.Second
+const defaultRetryBase = 5 * time.Second
 
 // Runner 定时采集并上报，失败时指数退避；支持多个上报地址按优先级故障转移。
 type Runner struct {
@@ -22,6 +23,7 @@ type Runner struct {
 	Token      string
 	AgentID    string
 	Interval   time.Duration
+	RetryBase  time.Duration
 	Client     *http.Client
 	Log        *slog.Logger
 	Build      func() shared.Report
@@ -35,12 +37,19 @@ func (r *Runner) Run(ctx context.Context) {
 	if interval <= 0 {
 		interval = 10 * time.Second
 	}
+	retryBase := r.RetryBase
+	if retryBase <= 0 {
+		retryBase = defaultRetryBase
+	}
+	failures := 0
 	delay := interval
 	for {
 		if err := r.reportOnce(ctx); err != nil {
+			failures++
+			delay = retryDelay(failures, retryBase)
 			r.logger().Warn("report failed", "error", err, "retry_in", delay.String())
-			delay = nextBackoff(delay, interval)
 		} else {
+			failures = 0
 			delay = interval
 		}
 		select {
@@ -86,7 +95,7 @@ func (r *Runner) post(ctx context.Context, base string, body []byte) error {
 
 	client := r.Client
 	if client == nil {
-		client = &http.Client{Timeout: 10 * time.Second}
+		client = &http.Client{Timeout: 5 * time.Second}
 	}
 	resp, err := client.Do(req)
 	if err != nil {
@@ -107,14 +116,20 @@ func (r *Runner) logger() *slog.Logger {
 	return slog.Default()
 }
 
-// nextBackoff 计算下一次失败重试间隔：翻倍、下限为 base、上限 60s。
-func nextBackoff(current, base time.Duration) time.Duration {
-	next := current * 2
-	if next < base {
-		next = base
+// retryDelay 计算第 failures 次连续失败后的重试间隔：base 起翻倍，上限 60s。
+func retryDelay(failures int, base time.Duration) time.Duration {
+	if failures < 1 {
+		return base
 	}
-	if next > maxBackoff {
-		next = maxBackoff
+	delay := base
+	for i := 1; i < failures; i++ {
+		delay *= 2
+		if delay >= maxBackoff {
+			return maxBackoff
+		}
 	}
-	return next
+	if delay > maxBackoff {
+		return maxBackoff
+	}
+	return delay
 }

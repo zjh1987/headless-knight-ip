@@ -14,17 +14,22 @@ import (
 	"github.com/zjh1987/headless-knight-ip/internal/shared"
 )
 
-func TestNextBackoff(t *testing.T) {
-	base := 10 * time.Second
-	cases := []struct{ in, want time.Duration }{
-		{10 * time.Second, 20 * time.Second},
-		{20 * time.Second, 40 * time.Second},
-		{40 * time.Second, 60 * time.Second},
-		{60 * time.Second, 60 * time.Second},
+func TestRetryDelay(t *testing.T) {
+	base := 5 * time.Second
+	cases := []struct {
+		failures int
+		want     time.Duration
+	}{
+		{1, 5 * time.Second},
+		{2, 10 * time.Second},
+		{3, 20 * time.Second},
+		{4, 40 * time.Second},
+		{5, 60 * time.Second},
+		{6, 60 * time.Second},
 	}
 	for _, c := range cases {
-		if got := nextBackoff(c.in, base); got != c.want {
-			t.Fatalf("nextBackoff(%v) = %v, want %v", c.in, got, c.want)
+		if got := retryDelay(c.failures, base); got != c.want {
+			t.Fatalf("retryDelay(%d) = %v, want %v", c.failures, got, c.want)
 		}
 	}
 }
@@ -84,12 +89,13 @@ func TestRunRetriesAfterFailure(t *testing.T) {
 
 	r := &Runner{
 		ServerURLs: []string{ts.URL},
-		Token:     "tok",
-		AgentID:   "a",
-		Interval:  20 * time.Millisecond,
-		Client:    ts.Client(),
-		Log:       discardLogger(),
-		Build:     func() shared.Report { return shared.Report{Hostname: "h"} },
+		Token:      "tok",
+		AgentID:    "a",
+		Interval:   20 * time.Millisecond,
+		RetryBase:  5 * time.Millisecond,
+		Client:     ts.Client(),
+		Log:        discardLogger(),
+		Build:      func() shared.Report { return shared.Report{Hostname: "h"} },
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 300*time.Millisecond)
 	defer cancel()
