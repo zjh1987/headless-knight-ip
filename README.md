@@ -78,6 +78,12 @@ curl -fsSL https://ip.example.com/downloads/install.sh | sudo sh -s -- "http://1
 
 脚本会自动识别 amd64/arm64、安装到 `/usr/local/bin`、注册 systemd 服务并启动。
 
+> **Proxmox VE / Debian root 用户**：这类系统默认以 root 登录且通常没有安装 `sudo`，请去掉命令中的 `sudo` 直接执行：
+> ```bash
+> curl -fsSL https://ip.example.com/downloads/install.sh | sh -s -- "http://192.168.1.10:18082,https://ip.example.com" <AGENT_TOKEN>
+> ```
+> Proxmox 里的虚拟机和 LXC 容器同理，按容器内实际系统选择命令即可。
+
 > 公网地址需要先在 Cloudflare Zero Trust 中为 Tunnel 添加 Public Hostname，指向 `http://localhost:18082`。
 > 只在内网使用时可以只填内网地址。下载地址与服务端不同时，可用环境变量 `HK_DOWNLOAD_BASE`（Linux）或参数 `-DownloadBase`（Windows）覆盖。
 

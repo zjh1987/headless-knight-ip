@@ -416,6 +416,8 @@ async function openInstall() {
       `& ([scriptblock]::Create((irm -UseBasicParsing ${origin}/downloads/install.ps1))) -Server "${serverArg}" -Token "${token}"`;
     $("#cmd-linux").textContent =
       `curl -fsSL ${origin}/downloads/install.sh | sudo sh -s -- "${serverArg}" ${token}`;
+    $("#cmd-linux-root").textContent =
+      `curl -fsSL ${origin}/downloads/install.sh | sh -s -- "${serverArg}" ${token}`;
     $("#agent-token").textContent = token;
     $("#maint-win").textContent =
       'Get-Content "$env:ProgramData\\headless-ip\\agent.log" -Tail 20\nUnregister-ScheduledTask -TaskName HeadlessKnightIPAgent -Confirm:$false';
@@ -443,6 +445,7 @@ $("#install").addEventListener("click", (event) => {
   const targets = {
     win: "#cmd-win",
     linux: "#cmd-linux",
+    "linux-root": "#cmd-linux-root",
     token: "#agent-token",
     "maint-win": "#maint-win",
     "maint-linux": "#maint-linux",

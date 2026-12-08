@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#111827">
 <title>无头骑士 IP</title>
-<link rel="stylesheet" href="/styles.css?v=6">
+<link rel="stylesheet" href="/styles.css?v=7">
 </head>
 <body>
 <header class="topbar">
@@ -80,6 +80,13 @@
     </section>
 
     <section class="install-section">
+      <h3>Linux（root 直接登录，如 Proxmox）</h3>
+      <pre id="cmd-linux-root" class="cmd"></pre>
+      <button type="button" class="copy-btn" data-copy="linux-root">复制命令</button>
+      <p class="hint">适用于以 root 登录且未安装 sudo 的系统（如 Proxmox VE 宿主机、LXC 容器）；已去掉 sudo。</p>
+    </section>
+
+    <section class="install-section">
       <h3>Agent Token</h3>
       <pre id="agent-token" class="cmd"></pre>
       <button type="button" class="copy-btn" data-copy="token">复制 Token</button>
@@ -115,6 +122,6 @@
 </div>
 
 <div id="toast" class="toast" hidden></div>
-<script src="/app.js?v=6"></script>
+<script src="/app.js?v=7"></script>
 </body>
 </html>
